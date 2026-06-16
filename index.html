@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Map Creator</title>
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body>
+    <div id="app">
+      <section id="main-menu" class="screen menu-screen">
+        <header class="menu-header">
+          <div>
+            <p class="eyebrow">Standalone 3D Editor</p>
+            <h1>Map Creator</h1>
+            <p class="local-warning">Maps and uploaded assets are saved in this browser with IndexedDB.</p>
+          </div>
+          <div class="menu-actions">
+            <button id="new-map-button" class="primary">New Map</button>
+            <button id="load-map-button">Load Map</button>
+            <button id="start-editing-button">Start Editing</button>
+            <button id="import-package-button">Import Map Package</button>
+            <button id="export-selected-button">Export Selected Map</button>
+            <button id="delete-selected-button" class="danger">Delete Map</button>
+            <button id="controls-button">Settings / Controls</button>
+          </div>
+        </header>
+
+        <section class="map-browser">
+          <div class="section-heading">
+            <h2>Saved Maps</h2>
+            <span id="saved-map-count">0 maps</span>
+          </div>
+          <div id="map-list" class="map-list"></div>
+        </section>
+      </section>
+
+      <section id="editor-screen" class="screen editor-screen hidden">
+        <div id="viewport"></div>
+        <div id="hud" class="hud">
+          <span id="hud-mode">Editing Mode</span>
+          <span id="hud-collision">Collision ON</span>
+          <span id="hud-selection">Selected: none</span>
+          <span id="hud-map">Map: none</span>
+        </div>
+        <div id="toast" class="toast hidden"></div>
+
+        <aside id="editor-menu" class="editor-menu hidden">
+          <header class="panel-header">
+            <div>
+              <p class="eyebrow">Editor Menu</p>
+              <h2 id="editor-menu-title">Map Creator</h2>
+            </div>
+            <button id="close-editor-menu-button" class="icon-button" title="Close menu">X</button>
+          </header>
+
+          <section class="panel-section compact-actions">
+            <button id="save-map-button" class="primary">Save Map</button>
+            <button id="save-as-button">Save As</button>
+            <button id="return-main-button">Return to Main Menu</button>
+            <button id="export-package-button">Export Codex Package</button>
+            <label class="file-button">
+              Import Package
+              <input id="editor-import-package-file" type="file" accept=".zip,application/zip">
+            </label>
+          </section>
+
+          <section class="panel-section">
+            <h3>Map Settings</h3>
+            <div class="input-grid">
+              <label>Name <input id="map-name-input" type="text"></label>
+              <label>ID <input id="map-id-input" type="text"></label>
+              <label>Width <input id="map-width-input" type="number" min="12" max="320" step="1"></label>
+              <label>Depth <input id="map-depth-input" type="number" min="12" max="320" step="1"></label>
+              <label>Environment
+                <select id="map-environment-input">
+                  <option value="blank">Blank floor</option>
+                  <option value="grid">Grid floor</option>
+                  <option value="indoor">Indoor room</option>
+                  <option value="outdoor">Outdoor field</option>
+                </select>
+              </label>
+              <label>Floor color <input id="floor-color-input" type="color"></label>
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <h3>Asset Library</h3>
+            <div class="asset-upload-grid">
+              <label class="file-button">
+                Import Textures
+                <input id="texture-file-input" type="file" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" multiple>
+              </label>
+              <label class="file-button">
+                Import Images/GIFs
+                <input id="image-file-input" type="file" accept=".png,.jpg,.jpeg,.webp,.gif,image/png,image/jpeg,image/webp,image/gif" multiple>
+              </label>
+              <label class="file-button">
+                Import GLB Models
+                <input id="model-file-input" type="file" accept=".glb,model/gltf-binary" multiple>
+              </label>
+            </div>
+            <div class="library-columns">
+              <div>
+                <h4>My Textures</h4>
+                <div id="texture-list" class="asset-list"></div>
+              </div>
+              <div>
+                <h4>My Images</h4>
+                <div id="image-list" class="asset-list"></div>
+              </div>
+              <div>
+                <h4>My Models</h4>
+                <div id="model-list" class="asset-list"></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <h3>Shape Library</h3>
+            <div class="input-grid">
+              <label>Search <input id="shape-search-input" type="search" placeholder="wall, beam, sign"></label>
+              <label>Category <select id="shape-category-input"></select></label>
+            </div>
+            <div id="shape-list" class="shape-list"></div>
+          </section>
+
+          <section class="panel-section">
+            <h3>Sun / Main Light</h3>
+            <div class="input-grid">
+              <label>Color <input id="sun-color-input" type="color" value="#fff4cc"></label>
+              <label>Brightness <input id="sun-intensity-input" type="number" min="0" max="8" step="0.1" value="1.4"></label>
+              <label>Ambient boost <input id="ambient-boost-input" type="number" min="0" max="3" step="0.05" value="0.35"></label>
+              <label class="toggle-row"><input id="sun-enabled-input" type="checkbox" checked> Enabled</label>
+            </div>
+            <button id="select-sun-button">Add / Select Sun</button>
+          </section>
+
+          <section class="panel-section">
+            <h3>Selected Object</h3>
+            <div id="selected-details" class="selected-details">None</div>
+            <div class="input-grid">
+              <label>Brightness <input id="object-brightness-input" type="range" min="0.25" max="2.5" step="0.05" value="1"></label>
+              <label>Move step <input id="move-step-input" type="number" min="0.05" step="0.05" value="0.5"></label>
+              <label>Scale step <input id="scale-step-input" type="number" min="0.01" step="0.01" value="0.1"></label>
+              <label>Rotate step <input id="rotate-step-input" type="number" min="1" step="1" value="15"></label>
+            </div>
+            <div class="compact-actions">
+              <button id="apply-texture-button">Apply Selected Texture</button>
+              <button id="duplicate-object-button">Duplicate</button>
+              <button id="delete-object-button" class="danger">Delete</button>
+              <button id="toggle-object-collision-button">Collision ON/OFF</button>
+              <button id="show-collision-button">Show Collision Boxes</button>
+              <button id="edit-collision-button">Edit Collision Box</button>
+              <button id="object-edit-button">Return To Object Editing</button>
+              <button id="reset-collision-button">Reset Collision Box</button>
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <h3>Controls</h3>
+            <div class="controls-grid">
+              <span>W/A/S/D</span><span>Fly, or move selected object</span>
+              <span>Space</span><span>Fly up</span>
+              <span>Shift/Ctrl</span><span>Fly down</span>
+              <span>M</span><span>Open or close menu</span>
+              <span>Q/E</span><span>Bigger / smaller</span>
+              <span>R/F</span><span>Taller / shorter</span>
+              <span>Z/X</span><span>Wider / narrower</span>
+              <span>T/G</span><span>Deeper / thinner</span>
+              <span>Arrows</span><span>Height and rotation</span>
+              <span>Ctrl+C</span><span>Duplicate selected object</span>
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <h3>Diagnostics</h3>
+            <div id="diagnostics" class="diagnostics">Ready</div>
+          </section>
+        </aside>
+      </section>
+
+      <dialog id="new-map-dialog" class="dialog">
+        <form method="dialog" id="new-map-form">
+          <header class="dialog-header">
+            <h2>New Map</h2>
+            <button value="cancel" class="icon-button">X</button>
+          </header>
+          <label>Map name <input id="new-map-name" type="text" required value="Untitled Map"></label>
+          <label>Map id <input id="new-map-id" type="text" required value="untitled_map"></label>
+          <label>Basic size
+            <select id="new-map-size">
+              <option value="small">Small</option>
+              <option value="medium" selected>Medium</option>
+              <option value="large">Large</option>
+              <option value="custom">Custom</option>
+            </select>
+          </label>
+          <div class="input-grid">
+            <label>Custom width <input id="new-map-width" type="number" min="12" max="320" value="48"></label>
+            <label>Custom depth <input id="new-map-depth" type="number" min="12" max="320" value="48"></label>
+          </div>
+          <label>Starting environment
+            <select id="new-map-environment">
+              <option value="blank">Blank floor</option>
+              <option value="grid" selected>Grid floor</option>
+              <option value="indoor">Indoor room</option>
+              <option value="outdoor">Outdoor field</option>
+            </select>
+          </label>
+          <menu class="dialog-actions">
+            <button value="cancel">Cancel</button>
+            <button id="create-map-submit" value="default" class="primary">Create Map</button>
+          </menu>
+        </form>
+      </dialog>
+
+      <dialog id="export-dialog" class="dialog">
+        <form method="dialog" id="export-form">
+          <header class="dialog-header">
+            <h2>Export Codex Package</h2>
+            <button value="cancel" class="icon-button">X</button>
+          </header>
+          <label>Package type
+            <select id="export-package-type">
+              <option value="newMap">New map package</option>
+              <option value="updateExistingMap">Update existing map package</option>
+            </select>
+          </label>
+          <label>Target game / repo note <input id="export-target-game" type="text" value="Future game repo"></label>
+          <label>Map id <input id="export-map-id" type="text" required></label>
+          <label>Display name <input id="export-display-name" type="text" required></label>
+          <menu class="dialog-actions">
+            <button value="cancel">Cancel</button>
+            <button id="export-submit" value="default" class="primary">Export ZIP</button>
+          </menu>
+        </form>
+      </dialog>
+
+      <dialog id="controls-dialog" class="dialog">
+        <form method="dialog">
+          <header class="dialog-header">
+            <h2>Settings / Controls</h2>
+            <button value="cancel" class="icon-button">X</button>
+          </header>
+          <div class="controls-grid">
+            <span>Pointer lock</span><span>Click the canvas</span>
+            <span>M</span><span>Open or close the in-editor menu</span>
+            <span>C</span><span>Toggle editor camera collision</span>
+            <span>Esc</span><span>Release mouse look or clear selection</span>
+            <span>Storage</span><span>IndexedDB in this browser profile</span>
+          </div>
+          <menu class="dialog-actions">
+            <button value="default" class="primary">Done</button>
+          </menu>
+        </form>
+      </dialog>
+
+      <input id="main-import-package-file" class="hidden" type="file" accept=".zip,application/zip">
+    </div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
