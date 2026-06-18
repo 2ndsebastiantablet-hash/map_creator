@@ -5,3 +5,10 @@ vite.out.log
 vite.err.log
 .vite-server.pid
 .DS_Store
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example
